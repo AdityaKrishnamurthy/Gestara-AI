@@ -37,7 +37,6 @@ Gestara - Indian Sign Language Recognition System
  AI/ML
 - Pre-trained ISL recognition model (model.h5)
 - 42-dimensional landmark features
-- Random Forest Classifier alternative support
 
 
 
@@ -52,7 +51,7 @@ Gestara - Indian Sign Language Recognition System
 
 
 git clone https://github.com/HACK-A-DAY-Online-Participants/Gestara-AI
-cd gestara-isl
+cd Gestara-AI
 
 
  Step 2: Install Dependencies
@@ -60,23 +59,30 @@ cd gestara-isl
 
 pip install -r requirements.txt
 
+Step 3: Hand Landmarker Model
+
+For sign recognition (`/predict-letter`), the backend needs:
+
+- `gestara-main/hand_landmarker.task`
+
+If it's missing, download it from:
+`https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task`
+
 
 
  Step 4: Prepare GIF Assets
 
 Option A: Use existing GIF files
-Place your ISL sign GIFs in the `gifs/` folder.
+Place your ISL sign GIFs in the `gestara-main/gifs/` folder.
 
-Option B: Convert videos to GIFs
-If you have video files, use the provided converter:
-
-
-python convert_to_gif.py
+Option B: (Optional) Convert or create GIFs
+This repo expects GIFs to already exist in `gestara-main/gifs/`.
+(If you convert videos locally, put the resulting GIFs in `gestara-main/gifs/`.)
 
 
  Step 5: Configure Word Mappings
 
-Edit `word_gifs.json` to map words to GIF files:
+Edit `gestara-main/word_videos.json` to map words to GIF files:
 
 
 {
@@ -90,19 +96,20 @@ Edit `word_gifs.json` to map words to GIF files:
  ▶️ Usage
 
  Start Backend Server
-
+In the `gestara-main` folder:
 
 python gestara_backend.py
 
 
 The server will start on `http://localhost:5000`
 
+Make sure `gestara-main/model.h5` and `gestara-main/word_videos.json` exist (and `gestara-main/hand_landmarker.task` for sign recognition).
+
  Start Frontend Server
 
 In a new terminal:
 
-
-cd frontend
+cd gestara-main
 python -m http.server 8000
 
 
@@ -135,7 +142,7 @@ Keyboard Shortcuts:
 
  Add More Words
 
-Edit `word_gifs.json`:
+Edit `word_videos.json`:
 
 
 {
@@ -147,15 +154,18 @@ Then create the corresponding GIF file in the `gifs/` folder.
 
  Adjust Model Settings
 
-In `gestara_backend.py`, modify MediaPipe parameters:
+Tune MediaPipe hand detection settings in `gestara_backend.py` (MediaPipe *Tasks* landmarker):
 
-python
-self.hands = self.mp_hands.Hands(
-    model_complexity=0,         0=fast, 1=accurate
-    max_num_hands=2,            Support 2 hands
-    min_detection_confidence=0.5,
-    min_tracking_confidence=0.5
+```python
+options = mp_vision.HandLandmarkerOptions(
+    base_options=base_options,
+    running_mode=mp_running_mode.VisionTaskRunningMode.IMAGE,
+    num_hands=2,
+    min_hand_detection_confidence=0.5,
+    min_hand_presence_confidence=0.5,
+    min_tracking_confidence=0.5,
 )
+```
 
 
  Customize Dictionary
@@ -172,8 +182,8 @@ self.dictionary = set([
 
 Issue: GIFs not displaying
 Solution: 
-- Check file paths in `word_gifs.`
-- Ensure GIF files exist in `gifs/` folder
+- Check file paths in `word_videos.json`
+- Ensure GIF files exist in `gestara-main/gifs/` folder
 - Verify backend endpoint `/gifs/<filename>` is working
 
 Issue: Low recognition accuracy
@@ -185,7 +195,7 @@ Solution:
 
 Issue: Words not parsing correctly
 Solution:
-- Verify words exist in `word_gifs.json`
+- Verify words exist in `word_videos.json`
 - Check backend console for parsing debug info
 - Use `/debug-parse` endpoint to test
 
@@ -201,8 +211,8 @@ Solution:
 Contributions are welcome! To add new ISL signs:
 
 1. Record video of the sign
-2. Convert to GIF: `python convert_to_gif.py`
-3. Add entry to `word_gifs.`
+2. Add the resulting GIF to `gifs/`
+3. Add entry to `word_videos.json`
 4. Test with text-to-sign converter
 5. Submit pull request
 
@@ -217,5 +227,3 @@ This project is licensed under the MIT License - see the LICENSE file for detail
 - ISL Community: For sign language resources and validation
 Thank You
  📧 Contact
-
-Fo

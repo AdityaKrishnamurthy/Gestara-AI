@@ -8,7 +8,6 @@ Gestara Complete Backend API
 from flask import Flask, request, jsonify
 from flask_cors import CORS
 import cv2
-import mediapipe as mp
 import numpy as np
 import pandas as pd
 import tensorflow as tf
@@ -21,6 +20,19 @@ import os
 import random
 from pathlib import Path
 from difflib import get_close_matches
+
+# MediaPipe: this repo uses the Tasks API (hand landmarker).
+# Some environments may not have the Tasks dependencies available, so keep it optional.
+try:
+    from mediapipe.tasks.python import vision as mp_vision
+    from mediapipe.tasks.python.core import base_options as mp_base_options
+    from mediapipe.tasks.python.vision.core import image as mp_image
+    from mediapipe.tasks.python.vision.core import vision_task_running_mode as mp_running_mode
+except Exception:
+    mp_vision = None
+    mp_base_options = None
+    mp_image = None
+    mp_running_mode = None
 
 app = Flask(__name__)
 CORS(app)
@@ -41,37 +53,54 @@ class GesturaISL:
         self.load_dictionary()
         
         print("="*60)
-        print("✓ System Ready!")
+        print("[OK] System Ready!")
         print("="*60)
     
     def load_recognition_model(self, model_path):
         """Load ISL recognition model"""
         print("\n[1/3] Loading Recognition Model...")
         
-        self.model = tf.keras.models.load_model(model_path)
-        print(f"  ✓ Model loaded from {model_path}")
-        
-        # MediaPipe setup
-        self.mp_hands = mp.solutions.hands
-        self.hands = self.mp_hands.Hands(
-            model_complexity=0,
-            max_num_hands=2,
-            min_detection_confidence=0.5,
-            min_tracking_confidence=0.5
-        )
+        self.model = tf.keras.models.load_model(model_path, compile=False)
+        print(f"  [OK] Model loaded from {model_path}")
+
+        # MediaPipe setup (hand landmarks)
+        self.hand_landmarker = None
+        self._hand_landmarker_model_path = str(Path(__file__).resolve().parent / "hand_landmarker.task")
+        if mp_vision is not None and Path(self._hand_landmarker_model_path).exists():
+            try:
+                base_options = mp_base_options.BaseOptions(
+                    model_asset_path=self._hand_landmarker_model_path
+                )
+                options = mp_vision.HandLandmarkerOptions(
+                    base_options=base_options,
+                    running_mode=mp_running_mode.VisionTaskRunningMode.IMAGE,
+                    num_hands=2,
+                    min_hand_detection_confidence=0.5,
+                    min_hand_presence_confidence=0.5,
+                    min_tracking_confidence=0.5,
+                )
+                self.hand_landmarker = mp_vision.HandLandmarker.create_from_options(options)
+                print("  [OK] Hand landmarker initialized")
+            except Exception as e:
+                print(f"  [WARN] Could not initialize hand landmarker: {e}")
+        else:
+            print(
+                "  [WARN] Hand landmarker model not found or MediaPipe Tasks unavailable; "
+                "/predict-letter will return 'No hand detected'."
+            )
         
         # Classes: 1-9, A-Z
         self.alphabet = ['1','2','3','4','5','6','7','8','9']
         self.alphabet += list(string.ascii_uppercase)
         
-        print(f"  ✓ Recognizes {len(self.alphabet)} classes (1-9, A-Z)")
+        print(f"  [OK] Recognizes {len(self.alphabet)} classes (1-9, A-Z)")
     
     def load_word_videos(self, word_json):
         """Load text-to-sign word-video mapping"""
         print("\n[2/3] Loading Text-to-Sign Mapping...")
         
         if not Path(word_json).exists():
-            print(f"  ⚠ {word_json} not found, creating sample...")
+            print(f"  [WARN] {word_json} not found, creating sample...")
             self.create_sample_word_map(word_json)
         
         try:
@@ -84,9 +113,9 @@ class GesturaISL:
                 nk = self.normalize_word(k)
                 self.word_map[nk] = v
             
-            print(f"  ✓ Loaded {len(self.word_map)} word-to-video mappings")
+            print(f"  [OK] Loaded {len(self.word_map)} word-to-video mappings")
         except Exception as e:
-            print(f"  ⚠ Error: {e}")
+            print(f"  [WARN] Error: {e}")
             self.word_map = {}
     
     def load_dictionary(self):
@@ -107,7 +136,7 @@ class GesturaISL:
         # Add words from word_map
         self.dictionary.update(self.word_map.keys())
         
-        print(f"  ✓ Dictionary loaded: {len(self.dictionary)} words")
+        print(f"  [OK] Dictionary loaded: {len(self.dictionary)} words")
     
     def create_sample_word_map(self, path):
         """Create sample word_gifs.json"""
@@ -137,8 +166,11 @@ class GesturaISL:
         """Calculate landmark coordinates"""
         image_width, image_height = image.shape[1], image.shape[0]
         landmark_point = []
-        
-        for _, landmark in enumerate(landmarks.landmark):
+
+        # MediaPipe classic returns `hand_landmarks.landmark`, while Tasks returns a list of landmarks.
+        points = landmarks.landmark if hasattr(landmarks, "landmark") else landmarks
+
+        for _, landmark in enumerate(points):
             landmark_x = min(int(landmark.x * image_width), image_width - 1)
             landmark_y = min(int(landmark.y * image_height), image_height - 1)
             landmark_point.append([landmark_x, landmark_y])
@@ -173,13 +205,17 @@ class GesturaISL:
     
     def predict_sign(self, frame):
         """Predict letter from frame"""
-        image = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
-        results = self.hands.process(image)
-        
-        if not results.multi_hand_landmarks:
+        if self.hand_landmarker is None or mp_image is None:
             return None, 0
-        
-        hand_landmarks = results.multi_hand_landmarks[0]
+
+        frame_rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+        mp_img = mp_image.Image(mp_image.ImageFormat.SRGB, frame_rgb)
+        result = self.hand_landmarker.detect(mp_img)
+
+        if not result.hand_landmarks:
+            return None, 0
+
+        hand_landmarks = result.hand_landmarks[0]  # list of NormalizedLandmark
         landmark_list = self.calc_landmark_list(frame, hand_landmarks)
         pre_processed = self.pre_process_landmark(landmark_list)
         
@@ -548,14 +584,14 @@ if __name__ == '__main__':
             word_json='word_videos.json'
         )
         
-        print("\n🚀 Server starting on http://localhost:5000")
+        print("\nServer starting on http://localhost:5000")
         print("="*60 + "\n")
         
         app.run(host='0.0.0.0', port=5000, debug=True)
     
     except FileNotFoundError as e:
-        print(f"\n❌ Error: {e}")
+        print(f"\n[ERR] Error: {e}")
         print("Make sure model.h5 is in the current directory")
     
     except Exception as e:
-        print(f"\n❌ Error: {e}")
+        print(f"\n[ERR] Error: {e}")
