@@ -240,14 +240,14 @@
                 } catch (e) {
                     alert('Error: ' + e.message);
                 } finally {
-                    btn.textContent = '汐 Convert to Sign Language';
+                    btn.textContent = '🔄 Convert to Sign Language';
                     btn.disabled = false;
                 }
             }
             
             displayGifs(data) {
                 const parsedWords = document.getElementById('parsed-words');
-                parsedWords.textContent = `Parsed: ${data.words.join(' 竊')}`;
+                parsedWords.textContent = `Parsed: ${data.words.join(' ➔ ')}`;
                 
                 const grid = document.getElementById('gifs-grid');
                 grid.innerHTML = '';

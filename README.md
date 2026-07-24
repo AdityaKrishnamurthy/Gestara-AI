@@ -1,229 +1,119 @@
-Gestara - Indian Sign Language Recognition System
+# GESTARA AI - Indian Sign Language Interpreter & Accessibility Toolkit
 
-🌟 Features
+**Gestara AI** is an accessibility-first Indian Sign Language (ISL) interpreter system. It features real-time Sign-to-Text conversion via computer vision (MediaPipe & TensorFlow), Text-to-Sign translation via dictionary mapping, and a suite of responsive, user-configurable accessibility tools.
 
- Sign-to-Text Recognition
-- Real-time webcam recognition of ISL alphabets (A-Z) and numbers (1-9)
-- MediaPipe hand detection with proper landmark preprocessing
-- TensorFlow model for accurate sign classification
-- Smart autocomplete - Type partial words and get suggestions
-- Auto-correct - Fixes spelling mistakes automatically
-- Live confidence display with visual feedback
-- Keyboard shortcuts for faster interaction
+---
 
- Text-to-Sign Conversion
-- Convert text to animated ISL signs using GIF animations
-- Phrase-aware parsing - Recognizes multi-word phrases (e.g., "good morning")
-- Quick-add word buttons for common phrases
-- Sequential playback of multiple signs
-- Expandable word library - Easy to add new signs
+## 🚀 Key Features
 
- 🛠️ Tech Stack
+### 1. 🎥 Real-time Sign-to-Text (ISL Recognition)
+- **Computer Vision & Deep Learning**: Tracks two-handed gestures through MediaPipe Hand Landmarkers (`hand_landmarker.task`) and predicts alphabet/numbers (A-Z, 1-9) using a custom TensorFlow model (`model.h5`).
+- **Intelligent Autocomplete & Autocorrect**: As you sign, the system continuously cross-references typed letters against a dictionary, offering real-time suggestions and spell corrections (powered by `difflib.get_close_matches`).
+- **Full Control Panel**: Easy controls to manually add letters, add spaces, delete characters, or clear the workspace.
 
- Backend
-- Python 3.8+
-- Flask - Web framework
-- TensorFlow/Keras - Deep learning model
-- MediaPipe - Hand landmark detection
-- OpenCV - Image processing
-- Pandas - Data handling
-- NumPy - Numerical operations
+### 2. ✍️ Text-to-Sign Translation
+- **Greedy Phrase Parsing**: Intelligently translates English text into ISL. It scans for multi-word phrases (e.g., `"good morning"`, `"what is your name"`) before individual words to produce a naturally sequenced translation.
+- **Dynamic Vocabulary Directory**: Dynamically queries the backend to present quick-add vocabulary tags. Shows animated signs using a custom visual gallery of 61 high-quality sign GIFs.
 
- Frontend
-- HTML5/CSS3
-- JavaScript (Vanilla)
-- Responsive design - Works on desktop and mobile
+### 3. ♿ Accessibility-First Design
+- **High Contrast Toggle**: Quick adjustment for visual clarity (accessible via shortcut `c`).
+- **Font Scaling**: Instantly increase or decrease font size (shortcuts `+` and `-`).
+- **Reduced Motion**: Disables CSS transitions and animation loops for sensitive users (shortcut `m`).
+- **Skip Navigation Link**: Allows keyboard & screen-reader users to jump directly to the main content area.
 
- AI/ML
-- Pre-trained ISL recognition model (model.h5)
-- 42-dimensional landmark features
+---
 
+## 🛠️ Project Structure
 
-
- 🚀 Installation
-
- Prerequisites
-- Python 3.8 or higher
-- Webcam (for sign recognition)
-- Modern web browser (Chrome/Firefox recommended)
-
- Step 1: Clone Repository
-
-
-git clone https://github.com/HACK-A-DAY-Online-Participants/Gestara-AI
-cd Gestara-AI
-
-
- Step 2: Install Dependencies
-
-
-pip install -r requirements.txt
-
-Step 3: Hand Landmarker Model
-
-For sign recognition (`/predict-letter`), the backend needs:
-
-- `gestara-main/hand_landmarker.task`
-
-If it's missing, download it from:
-`https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task`
-
-
-
- Step 4: Prepare GIF Assets
-
-Option A: Use existing GIF files
-Place your ISL sign GIFs in the `gestara-main/gifs/` folder.
-
-Option B: (Optional) Convert or create GIFs
-This repo expects GIFs to already exist in `gestara-main/gifs/`.
-(If you convert videos locally, put the resulting GIFs in `gestara-main/gifs/`.)
-
-
- Step 5: Configure Word Mappings
-
-Edit `gestara-main/word_videos.json` to map words to GIF files:
-
-
-{
-  "hello": ["gifs/hello.gif"],
-  "good": ["gifs/good.gif"],
-  "morning": ["gifs/morning.gif"],
-  "good morning": ["gifs/good_morning.gif"]
-}
-
-
- ▶️ Usage
-
- Start Backend Server
-In the `gestara-main` folder:
-
-python gestara_backend.py
-
-
-The server will start on `http://localhost:5000`
-
-Make sure `gestara-main/model.h5` and `gestara-main/word_videos.json` exist (and `gestara-main/hand_landmarker.task` for sign recognition).
-
- Start Frontend Server
-
-In a new terminal:
-
-cd gestara-main
-python -m http.server 8000
-
-
-Access the application at `http://localhost:8000`
-
- Using Sign-to-Text Recognition
-
-1. Navigate to `http://localhost:8000/recognition.html`
-2. Click "Start Camera"
-3. Show ISL signs to the camera
-4. Press Space to add detected letters
-5. Watch autocomplete suggestions appear
-6. Click suggestions or press Enter to add spaces
-
-Keyboard Shortcuts:
-- `Space` - Add detected letter
-- `Backspace` - Delete last character
-- `Enter` - Add space between words
-- `C` - Clear all
-
- Using Text-to-Sign Conversion
-
-1. Navigate to `http://localhost:8000/text_to_sign.html`
-2. Type your message in the text box
-3. Click "Convert to Sign Language"
-4. Watch animated GIF signs appear sequentially
-5. Use quick-add buttons for common phrases
-
- 🔧 Configuration
-
- Add More Words
-
-Edit `word_videos.json`:
-
-
-{
-  "your_word": ["gifs/your_word.gif"]
-}
-
-
-Then create the corresponding GIF file in the `gifs/` folder.
-
- Adjust Model Settings
-
-Tune MediaPipe hand detection settings in `gestara_backend.py` (MediaPipe *Tasks* landmarker):
-
-```python
-options = mp_vision.HandLandmarkerOptions(
-    base_options=base_options,
-    running_mode=mp_running_mode.VisionTaskRunningMode.IMAGE,
-    num_hands=2,
-    min_hand_detection_confidence=0.5,
-    min_hand_presence_confidence=0.5,
-    min_tracking_confidence=0.5,
-)
+```
+Gestara-AI/
+├── gifs/                  # Gallery of 61 ISL sign animated GIFs (e.g., Bear, Hello, Thank+you)
+├── gestara_backend.py     # Complete Flask API Backend (Sign prediction, autocomplete, text-to-sign)
+├── requirements.txt       # Python dependencies (Flask, MediaPipe, TensorFlow, OpenCV, etc.)
+├── index.html             # Homepage
+├── recognition.html       # Real-Time Sign-to-Text translation UI
+├── text_to_sign.html      # Text-to-Sign translation UI
+├── contact.html           # Simple mock contact page
+├── styles.css             # Unified accessible styling sheet (contrast options, typography, keyframes)
+├── script.js              # Accessibility settings (font scaling, contrast modes, keyboard controls)
+├── isl-app.js             # Client-side API integration class for ISL recognition
+├── model.h5               # Trained Keras model for letter recognition
+├── hand_landmarker.task   # MediaPipe Hand Landmark tracking asset
+├── word_videos.json       # Generated dictionary pointing to GIFs
+├── word_gifs.json         # Duplicate mapping file for backward compatibility
+└── create_test_videos.py  # Automation script to rebuild mappings from gifs/ directory
 ```
 
+---
 
- Customize Dictionary
+## 🚦 Getting Started
 
-Add words to the autocomplete dictionary in `gestara_backend.py`:
+### 📋 Prerequisites
+Ensure you have **Python 3.8 - 3.11** installed on your system (Python 3.10 is recommended).
 
-python
-self.dictionary = set([
-    "your", "custom", "words", "here"
-])
+### 🔧 Installation
 
+1. **Clone the Repository**:
+   ```bash
+   git clone https://github.com/AdityaKrishnamurthy/Gestara-AI.git
+   cd Gestara-AI
+   ```
 
- 🐛 Troubleshooting
+2. **Create and Activate a Virtual Environment**:
+   - **Windows (PowerShell)**:
+     ```powershell
+     python -m venv .venv
+     .venv\Scripts\Activate.ps1
+     ```
+   - **macOS/Linux**:
+     ```bash
+     python3 -m venv .venv
+     source .venv/bin/activate
+     ```
 
-Issue: GIFs not displaying
-Solution: 
-- Check file paths in `word_videos.json`
-- Ensure GIF files exist in `gestara-main/gifs/` folder
-- Verify backend endpoint `/gifs/<filename>` is working
+3. **Install Dependencies**:
+   ```bash
+   pip install -r requirements.txt
+   ```
 
-Issue: Low recognition accuracy
-Solution:
-- Ensure good lighting
-- Position hand clearly in frame
-- Hold sign steady for 1-2 seconds
-- Check camera focus
+4. **Regenerate Mappings (Optional)**:
+   If you add new GIFs to the `gifs/` folder, run the mapping generation script:
+   ```bash
+   python create_test_videos.py
+   ```
 
-Issue: Words not parsing correctly
-Solution:
-- Verify words exist in `word_videos.json`
-- Check backend console for parsing debug info
-- Use `/debug-parse` endpoint to test
+---
 
- 🎯 Performance
+## 🏃 Running the Application
 
-- Recognition Speed: ~200ms per frame (5 FPS)
-- Accuracy: 85-92% for A-Z, 1-9
-- Supported Signs: 35 classes (26 letters + 9 numbers)
-- Word Library: Expandable (currently 50+ words)
+### 1. Start the Flask Backend Server
+Run the backend server, which loads the TensorFlow model and MediaPipe landmarker:
+```bash
+python gestara_backend.py
+```
+The backend starts on `http://localhost:5000`. You should see `[OK] System Ready!` in the terminal log.
 
- 🤝 Contributing
+### 2. Launch the Web Interface
+Since the frontend consists of static HTML/JS files, you can open `index.html` directly in any modern web browser or serve it locally.
 
-Contributions are welcome! To add new ISL signs:
+- **Option A: Serve via Python Simple HTTP Server** (Recommended to prevent CORS or browser security issues with local file URLs):
+  ```bash
+  python -m http.server 8000
+  ```
+  Then, open `http://localhost:8000` in your web browser.
 
-1. Record video of the sign
-2. Add the resulting GIF to `gifs/`
-3. Add entry to `word_videos.json`
-4. Test with text-to-sign converter
-5. Submit pull request
+- **Option B**: Double-click `index.html` to open it as a local file.
 
- 📜 License
+---
 
-This project is licensed under the MIT License - see the LICENSE file for details.
+## 🎹 Keyboard Shortcuts
 
- 🙏 Acknowledgments
-
-- Dataset: (https://www.kaggle.com/datasets/prathumarikeri/indian-sign-language-isl)
-- MediaPipe: Google's hand tracking solution
-- ISL Community: For sign language resources and validation
-Thank You
- 📧 Contact
+| Shortcut | Action | Description |
+|---|---|---|
+| `c` | Toggle Contrast | Switch between standard light mode and high-contrast dark mode |
+| `+` | Increase Font Size | Increment layout scale up to 140% |
+| `-` | Decrease Font Size | Decrement layout scale down to 85% |
+| `m` | Toggle Motion | Enable/Disable smooth CSS animations |
+| `Space` | Add Letter | Commits the currently predicted letter to the active word |
+| `Backspace` | Delete | Backspaces the last character of the current word or sentence |
+| `Enter` | Commit Word | Inserts a space and moves to the next word |
