@@ -1,4 +1,4 @@
-# GESTARA AI - Indian Sign Language Interpreter & Accessibility Toolkit
+# GESTARA AI - Indian Sign Language Recognition System
 
 **Gestara AI** is an accessibility-first Indian Sign Language (ISL) interpreter system. It features real-time Sign-to-Text conversion via computer vision (MediaPipe & TensorFlow), Text-to-Sign translation via dictionary mapping, and a suite of responsive, user-configurable accessibility tools.
 
